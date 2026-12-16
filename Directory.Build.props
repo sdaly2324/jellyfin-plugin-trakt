@@ -3,6 +3,9 @@
         <Version>30.0.0.0</Version>
         <AssemblyVersion>30.0.0.0</AssemblyVersion>
         <FileVersion>30.0.0.0</FileVersion>
+        <!-- Fork (sdaly2324): which patched build this is, display only. Jellyfin compares Version / meta.json's
+             version as numbers, so they stay at upstream's value. -->
+        <InformationalVersion>30.0.0.0-sean.1</InformationalVersion>
     </PropertyGroup>
     <!-- Fork (sdaly2324): record every resolved package in packages.lock.json, so two builds of one commit compile
          against the same Jellyfin packages ("10.*-*" floats to the newest on NuGet). Builds restore with
