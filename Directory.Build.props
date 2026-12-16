@@ -4,4 +4,10 @@
         <AssemblyVersion>30.0.0.0</AssemblyVersion>
         <FileVersion>30.0.0.0</FileVersion>
     </PropertyGroup>
+    <!-- Fork (sdaly2324): record every resolved package in packages.lock.json, so two builds of one commit compile
+         against the same Jellyfin packages ("10.*-*" floats to the newest on NuGet). Builds restore with
+         -p:RestoreLockedMode=true and fail on drift; take a newer package on purpose with a plain restore. -->
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    </PropertyGroup>
 </Project>
