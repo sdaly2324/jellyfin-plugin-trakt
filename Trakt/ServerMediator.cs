@@ -176,9 +176,8 @@ public class ServerMediator : IHostedService, IDisposable
     {
         _logger.LogDebug("Playback started");
 
-        if (playbackProgressEventArgs.Users == null || playbackProgressEventArgs.Users.Count == 0 || playbackProgressEventArgs.Item == null)
+        if (!HasScrobbleDetails(playbackProgressEventArgs))
         {
-            _logger.LogError("Event details incomplete. Cannot process current media");
             return;
         }
 
@@ -264,9 +263,8 @@ public class ServerMediator : IHostedService, IDisposable
     {
         _logger.LogDebug("Playback progressed");
 
-        if (playbackProgressEventArgs.Users == null || playbackProgressEventArgs.Users.Count == 0 || playbackProgressEventArgs.Item == null)
+        if (!HasScrobbleDetails(playbackProgressEventArgs))
         {
-            _logger.LogError("Event details incomplete. Cannot process current media");
             return;
         }
 
@@ -379,9 +377,8 @@ public class ServerMediator : IHostedService, IDisposable
     /// <param name="playbackStoppedEventArgs">The <see cref="PlaybackStopEventArgs"/>.</param>
     private async void KernelPlaybackStopped(object sender, PlaybackStopEventArgs playbackStoppedEventArgs)
     {
-        if (playbackStoppedEventArgs.Users == null || playbackStoppedEventArgs.Users.Count == 0 || playbackStoppedEventArgs.Item == null)
+        if (!HasScrobbleDetails(playbackStoppedEventArgs))
         {
-            _logger.LogError("Event details incomplete. Cannot process current media");
             return;
         }
 
@@ -475,6 +472,30 @@ public class ServerMediator : IHostedService, IDisposable
                 _logger.LogError(ex, "Exception occurred while sending a playback status update to trakt.tv for user {User}.", user.Username);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether a playback event names the users and the library item that trakt.tv needs.
+    /// No users is unexpected and logged as an error. No item is normal: media that is not in the library, such as a
+    /// remote (YouTube) trailer, is reported with <c>Item == null</c>, as often as twice a second while it plays.
+    /// </summary>
+    /// <param name="playbackProgressEventArgs">The start, progress or stop event.</param>
+    /// <returns><c>true</c> when the event can be scrobbled.</returns>
+    private bool HasScrobbleDetails(PlaybackProgressEventArgs playbackProgressEventArgs)
+    {
+        if (playbackProgressEventArgs.Users == null || playbackProgressEventArgs.Users.Count == 0)
+        {
+            _logger.LogError("Event details incomplete. Cannot process current media");
+            return false;
+        }
+
+        if (playbackProgressEventArgs.Item == null)
+        {
+            _logger.LogDebug("Playback is not of a library item (e.g. a remote trailer), nothing to scrobble");
+            return false;
+        }
+
+        return true;
     }
 
     /// <inheritdoc />
