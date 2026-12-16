@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading.Tasks;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
@@ -14,6 +15,11 @@ namespace Trakt;
 /// </summary>
 public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
+    // Fork (sdaly2324): the -sean.N build stamp, from Directory.Build.props InformationalVersion without the SDK's
+    // "+<commit>" suffix. The Dashboard's plugin card shows only the numeric version; the plugin page shows Description.
+    private static readonly string ForkBuild = typeof(Plugin).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0];
+
     /// <summary>
     /// Initializes a new instance of the <see cref="Plugin"/> class.
     /// </summary>
@@ -33,7 +39,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => new Guid("4fe3201e-d6ae-4f2e-8917-e12bda571281");
 
     /// <inheritdoc />
-    public override string Description => "Sync your library to trakt.tv and scrobble your watch status.";
+    public override string Description => $"Sync your library to trakt.tv and scrobble your watch status. Fork build {ForkBuild}.";
 
     /// <summary>
     /// Gets the instance of trakt.tv plugin.
