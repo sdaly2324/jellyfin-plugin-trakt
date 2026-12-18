@@ -241,7 +241,7 @@ public class SyncFromTraktTask : IScheduledTask
                                 userData.LastPlayedDate = tLastPlayed;
                             }
 
-                            userData.Played = true;
+                            PlayStateImport.MarkWatched(userData);
                             changed = true;
                         }
 
@@ -286,7 +286,12 @@ public class SyncFromTraktTask : IScheduledTask
                         paused = value.UtcDateTime;
                     }
 
-                    if (lastPlayed == null || (paused != null && lastPlayed < paused))
+                    if (userData.Played)
+                    {
+                        _logger.LogDebug("Movie is watched; not importing its paused position for user {User}: {Name}", user.Username, movie.Name);
+                    }
+
+                    if (PlayStateImport.ShouldImportPausedProgress(userData, paused))
                     {
                         _logger.LogDebug("Local last played date is missing or remote has more recent paused at date (remote: {Remote} | local: {Local}). Setting playback progress of movie for user {User} locally to {Progress}%: {Data}", paused, lastPlayed, user.Username, matchedPausedMovie.Progress, movie.Name);
 
@@ -383,7 +388,7 @@ public class SyncFromTraktTask : IScheduledTask
                                     userData.LastPlayedDate = tLastPlayed;
                                 }
 
-                                userData.Played = true;
+                                PlayStateImport.MarkWatched(userData);
                                 changed = true;
                             }
 
@@ -437,7 +442,12 @@ public class SyncFromTraktTask : IScheduledTask
                         paused = value.UtcDateTime;
                     }
 
-                    if (lastPlayed == null || (paused != null && lastPlayed < paused))
+                    if (userData.Played)
+                    {
+                        _logger.LogDebug("Episode is watched; not importing its paused position for user {User}: {Data}", user.Username, GetVerboseEpisodeData(episode));
+                    }
+
+                    if (PlayStateImport.ShouldImportPausedProgress(userData, paused))
                     {
                         _logger.LogDebug("Local last played date is missing or remote has more recent paused at date (remote: {Remote} | local: {Local}). Setting playback progress of episode for user {User} locally to {Progress}%: {Data}", paused, lastPlayed, user.Username, matchedPausedEpisode.Progress, GetVerboseEpisodeData(episode));
 

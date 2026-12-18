@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Trakt.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="Web\trakt.html" />
     <None Remove="Web\trakt.js" />
     <EmbeddedResource Include="Web\trakt.html" />
