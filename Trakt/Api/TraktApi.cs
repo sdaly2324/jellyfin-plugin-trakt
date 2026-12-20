@@ -26,6 +26,7 @@ using Trakt.Api.DataContracts.Sync;
 using Trakt.Api.DataContracts.Sync.Collection;
 using Trakt.Api.DataContracts.Sync.Ratings;
 using Trakt.Api.DataContracts.Sync.Watched;
+using Trakt.Helpers;
 using Trakt.Model;
 using Trakt.Model.Enums;
 using TraktEpisodeCollected = Trakt.Api.DataContracts.Sync.Collection.TraktEpisodeCollected;
@@ -85,8 +86,7 @@ public class TraktApi
             return false;
         }
 
-        if (traktUser.LocationsExcluded != null
-            && traktUser.LocationsExcluded.Any(directory => item.Path.Contains(directory, StringComparison.OrdinalIgnoreCase)))
+        if (LocationExclusion.IsExcluded(traktUser.LocationsExcluded, item.Path))
         {
             return false;
         }
