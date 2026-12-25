@@ -26,6 +26,13 @@ namespace Trakt;
 /// </summary>
 public class ServerMediator : IHostedService, IDisposable
 {
+    // trakt.tv's /scrobble/pause rejects progress below this with 422 "Progress should be at least 1.0% to pause."
+    private const float MinimumPauseProgressPercent = 1.0f;
+
+    // trakt.tv's /scrobble/pause rejects progress from this up with 422 "Progress is N%. Use stop to scrobble."
+    // 99.9 is the lowest value measured as rejected; 5 is the highest measured as accepted.
+    private const float RejectedPauseProgressPercent = 99.9f;
+
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<ServerMediator> _logger;
     private readonly ISessionManager _sessionManager;
@@ -342,6 +349,12 @@ public class ServerMediator : IHostedService, IDisposable
 
                 state.IsPaused = playbackProgressEventArgs.IsPaused;
                 var status = state.IsPaused ? MediaStatus.Paused : MediaStatus.Watching;
+                if (status == MediaStatus.Paused && !CanScrobblePause(progressPercent))
+                {
+                    _logger.LogDebug("Not sending a pause at {Progress}% to trakt.tv for user {User}: outside the range it accepts.", progressPercent, user.Username);
+                    continue;
+                }
+
                 _logger.LogDebug("Sending {VideoType} playback status ({PlaybackStatus}) update to trakt.tv for user {User}.", video.GetType().Name, status, user.Username);
 
                 switch (video)
@@ -446,6 +459,13 @@ public class ServerMediator : IHostedService, IDisposable
 
                     _logger.LogDebug("User {User} didn't watch item {Item} until the end. Not scrobbling but pausing playback at current playback position.", user.Username, playbackStoppedEventArgs.Item.Name);
 
+                    if (!CanScrobblePause(progressPercent))
+                    {
+                        _logger.LogDebug("Not sending a pause at {Progress}% to trakt.tv for user {User}: outside the range it accepts.", progressPercent, user.Username);
+                        _playbackState.Remove(traktUser.LinkedMbUserId);
+                        continue;
+                    }
+
                     switch (video)
                     {
                         case Movie movie:
@@ -497,6 +517,16 @@ public class ServerMediator : IHostedService, IDisposable
 
         return true;
     }
+
+    /// <summary>
+    /// Whether trakt.tv accepts a pause scrobble at this progress. Outside that range it answers 422 and records
+    /// nothing, so a pause there is not sent. A TV client that pauses while it buffers, or stops a few seconds in,
+    /// reports well under 1%.
+    /// </summary>
+    /// <param name="progressPercent">The playback position as a percentage of the runtime.</param>
+    /// <returns><c>true</c> when the pause can be sent.</returns>
+    internal static bool CanScrobblePause(float progressPercent) =>
+        progressPercent >= MinimumPauseProgressPercent && progressPercent < RejectedPauseProgressPercent;
 
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
